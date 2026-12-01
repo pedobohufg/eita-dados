@@ -70,7 +70,7 @@
       const { forms } = D.readEpicollect(g.raw); const raiz = forms.find(f => f.records.length && f.records.every(r => !r.ec5_parent_uuid)); if (!raiz) return null;
       const ks = Object.keys(raiz.records[0] || {}), kn = ks.find(k => /Nome_do_participan/.test(k)), kb = ks.find(k => /^\d+_Data_de_nascimento$/.test(k)), kd = ks.find(k => /^\d+_Data_da_avalia/.test(k));
       if (!kn) return null;
-      return raiz.records.map(r => ({ nome: r[kn], nasc: kb ? D.parseDate(r[kb]) : null, data: (kd && D.parseDate(r[kd])) || (r.created_at ? String(r.created_at).slice(0, 10) : null) }));
+      return raiz.records.map(r => ({ nome: r[kn], nasc: kb ? D.parseDate(r[kb]) : null, data: (kd && D.parseDate(r[kd])) || (r.created_at ? D.parseDate(r.created_at) : null) }));
     } catch (e) { return null; }
   }
 

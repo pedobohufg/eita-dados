@@ -25,8 +25,11 @@
   const parseDate = s => {
     if (!s) return null; const m = String(s).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
     if (m) { const d = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1])); return isNaN(d) ? null : d.toISOString().slice(0, 10); }
-    const d = new Date(s); return isNaN(d) ? null : d.toISOString().slice(0, 10);
+    // data com hora: o dia no fuso do aparelho (toISOString passaria para o dia seguinte depois das 21 h em Goiânia)
+    const d = new Date(s); return isNaN(d) ? null : /^\d{4}-\d{2}-\d{2}$/.test(String(s).trim()) ? String(s).trim() : diaLocal(d);
   };
+  const diaLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  D.diaLocal = diaLocal;
   D.parseDate = parseDate;
   const years = (a, b) => (Date.parse(b) - Date.parse(a)) / (365.25 * 864e5);
   const hash6 = s => String(s).replace(/-/g, "").slice(0, 6).toUpperCase();
@@ -291,7 +294,7 @@
     const dataGen = !has("2_Data_da_avaliao") ? tables.part.vars.find(k => vars[k].type === "date" && !/nasc/i.test(deacc(vars[k].label)) && /avalia|coleta|consulta|atendimento|data/i.test(deacc(vars[k].label))) : null;
     const nascGen = !has("6_Data_de_nascimento") ? tables.part.vars.find(k => vars[k].type === "date" && /nasc/i.test(deacc(vars[k].label)) && !/respons|m[aã]e|pai/i.test(deacc(vars[k].label))) : null;
     der("d_data", { label: "Data da avaliação", type: "date", section: "Identificação", desc: "Data informada na ficha; se vazia ou impossível (antes de 2010 ou depois do envio ao Epicollect), a data do registro no Epicollect." }, P, r => {
-      const reg = r._created ? r._created.slice(0, 10) : null, d = r["2_Data_da_avaliao"] || (dataGen ? r[dataGen] : null);
+      const reg = r._created ? parseDate(r._created) : null, d = r["2_Data_da_avaliao"] || (dataGen ? r[dataGen] : null);
       if (d && reg && (d < "2010-01-01" || Date.parse(d) > Date.parse(reg) + 3 * 864e5)) { Q("erro", "2_Data_da_avaliao", r._id, "Data da avaliação impossível; usada a data do registro (" + reg.split("-").reverse().join("/") + ")", d.split("-").reverse().join("/")); return reg; }
       return d || reg;
     });
